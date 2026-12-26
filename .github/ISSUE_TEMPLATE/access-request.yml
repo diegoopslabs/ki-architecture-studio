@@ -1,0 +1,49 @@
+name: Request Studio Access
+description: Request access to OpenAI Architecture Studio (requires explicit approval from @diegoopslabs).
+title: "[Access Request] "
+labels:
+  - access-request
+  - pending-approval
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Access to **OpenAI Architecture Studio** (`https://openai.kubedog.dev`) is gated behind explicit owner review.
+        Every request starts as **Pending Approval** and requires approval from `@diegoopslabs`.
+  - type: input
+    id: full_name
+    attributes:
+      label: Full Name
+      placeholder: Grace Hopper
+    validations:
+      required: true
+  - type: input
+    id: requester_email
+    attributes:
+      label: Email Address
+      description: Email address for studio access provisioning.
+      placeholder: you@organization.dev
+    validations:
+      required: true
+  - type: input
+    id: organization
+    attributes:
+      label: Organization / Role
+      placeholder: Principal Cloud Architect
+    validations:
+      required: true
+  - type: input
+    id: github_handle
+    attributes:
+      label: GitHub Username
+      placeholder: octocat
+    validations:
+      required: false
+  - type: textarea
+    id: reason
+    attributes:
+      label: Why are you requesting access?
+      description: Share your OpenAI + GCP architecture use case or what you plan to evaluate.
+      placeholder: Evaluating the Responses API structured planner and deterministic Terraform guardrails...
+    validations:
+      required: true

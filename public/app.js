@@ -151,13 +151,14 @@ function displayPlanningContext(parent, sourceContext, contextUsed) {
     const samples = document.createElement("div");
     samples.className = "context-samples";
     for (const item of source.items.slice(0, 3)) {
-      const sample = document.createElement(source.url === "https://openai.com/news/rss.xml" ? "a" : "span");
+      const isNews = source.source === "https://openai.com/news/rss.xml";
+      const sample = document.createElement(isNews ? "a" : "span");
       if (sample instanceof HTMLAnchorElement) {
         sample.href = item.url;
         sample.target = "_blank";
         sample.rel = "noreferrer";
       }
-      sample.textContent = source.url === "https://openai.com/news/rss.xml" ? item.title : item.id;
+      sample.textContent = isNews ? item.title : item.id;
       samples.append(sample);
     }
     if (samples.childElementCount) box.append(samples);

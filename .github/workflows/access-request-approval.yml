@@ -1,0 +1,108 @@
+name: Access Request Approval Gate
+
+on:
+  issues:
+    types: [opened, labeled]
+
+permissions:
+  issues: write
+
+jobs:
+  access-gate:
+    name: Enforce Owner-Only Access Approval
+    runs-on: ubuntu-latest
+    if: >-
+      contains(github.event.issue.labels.*.name, 'access-request') ||
+      startsWith(github.event.issue.title, '[Access Request]')
+
+    steps:
+      - name: Acknowledge new access request
+        if: github.event.action == 'opened'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+
+            await github.rest.issues.addLabels({
+              owner,
+              repo,
+              issue_number,
+              labels: ['access-request', 'pending-approval'],
+            });
+
+            await github.rest.issues.createComment({
+              owner,
+              repo,
+              issue_number,
+              body: [
+                '### Access Request Received — Pending Owner Approval',
+                '',
+                'Thank you for requesting access to **OpenAI Architecture Studio** (`https://openai.kubedog.dev`).',
+                '',
+                '- **Status**: `pending-approval`',
+                '- **Required Approver**: `@diegoopslabs`',
+                '',
+                'Access is never granted automatically. Once `@diegoopslabs` reviews this request and applies the `approved` label, onboarding details will be posted here.',
+              ].join('\n'),
+            });
+
+      - name: Enforce owner-only approval or denial label
+        if: >-
+          github.event.action == 'labeled' &&
+          (github.event.label.name == 'approved' || github.event.label.name == 'denied')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const label = context.payload.label.name;
+            const actor = context.actor;
+            const allowedOwner = 'diegoopslabs';
+
+            if (actor.toLowerCase() !== allowedOwner) {
+              await github.rest.issues.removeLabel({
+                owner,
+                repo,
+                issue_number,
+                name: label,
+              });
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body: `Label \`${label}\` was removed because only **@${allowedOwner}** is authorized to approve or deny access requests.`,
+              });
+              return;
+            }
+
+            try {
+              await github.rest.issues.removeLabel({
+                owner,
+                repo,
+                issue_number,
+                name: 'pending-approval',
+              });
+            } catch (e) {
+              // pending-approval label may already be absent
+            }
+
+            if (label === 'approved') {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body: [
+                  `### Access Approved by @${allowedOwner}`,
+                  '',
+                  'Your access request for **OpenAI Architecture Studio** (`https://openai.kubedog.dev`) has been approved.',
+                ].join('\n'),
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number,
+                body: `### Access Request Denied by @${allowedOwner}\n\nThank you for your interest in OpenAI Architecture Studio. This request was not approved at this time.`,
+              });
+            }

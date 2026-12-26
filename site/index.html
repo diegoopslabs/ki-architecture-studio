@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <script>
+      try {
+        var saved = localStorage.getItem("openai-studio-color-scheme");
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) {
+          meta.setAttribute(
+            "content",
+            saved === "light" || saved === "dark" ? saved : "dark light",
+          );
+        }
+      } catch (e) {}
+    </script>
+    <title>OpenAI Architecture Studio — From OpenAI Signals to Reviewed GCP Infrastructure</title>
+    <meta
+      name="description"
+      content="API-first OpenAI Architecture Studio: live OpenAI model inventory & RSS signals, Responses API structured planner, deterministic policy reviewer, and allowlisted Terraform previews."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Minimal Editorial Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#top" class="brand" aria-label="OpenAI Architecture Studio home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9" opacity="0.3" />
+              <polygon points="12 4.5 18.5 8.25 18.5 15.75 12 19.5 5.5 15.75 5.5 8.25" />
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>Architecture Studio</strong>
+            <span class="brand-pill">OpenAI &times; GCP</span>
+          </span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#idea">The Idea</a>
+          <a href="#architecture">Diagrams</a>
+          <a href="#sandbox">Terraform Preview</a>
+          <a href="#request-access">Request Access</a>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            id="theme-toggle"
+            class="icon-btn"
+            title="Toggle color theme"
+          >
+            <span class="theme-icon-to-dark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+              <span class="visually-hidden">Switch to dark theme</span>
+            </span>
+            <span class="theme-icon-to-light" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+              </svg>
+              <span class="visually-hidden">Switch to light theme</span>
+            </span>
+          </button>
+          <a
+            href="https://github.com/diegoopslabs/ki-architecture-studio"
+            target="_blank"
+            rel="noreferrer"
+            class="btn btn-ghost"
+          >
+            GitHub
+          </a>
+          <a href="#request-access" class="btn btn-primary">
+            Request Access
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- OpenAI-Inspired Editorial Hero -->
+      <section class="hero">
+        <div class="hero-prism" aria-hidden="true"></div>
+        <div class="hero-grid" aria-hidden="true"></div>
+        <div class="container hero-content">
+          <div class="eyebrow">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            API-First Studio &middot; OpenAI Responses API + Deterministic GCP Guardrails
+          </div>
+
+          <h1 class="hero-title">
+            From OpenAI signals to
+            <span class="gradient-text">reviewed cloud architecture</span>.
+          </h1>
+
+          <p class="hero-subtitle">
+            <strong>OpenAI Architecture Studio</strong>
+            (<code>diegoopslabs/ki-architecture-studio</code>) separates untrusted
+            AI signals from deterministic infrastructure generation — pairing the
+            official OpenAI Models API, OpenAI News RSS, and Responses API structured
+            planner with a strict policy reviewer and allowlisted Terraform preview
+            templates where every consequential step remains in human hands.
+          </p>
+
+          <div class="hero-cta">
+            <a href="#request-access" class="btn btn-primary btn-lg">
+              Request Studio Access
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <a href="#architecture" class="btn btn-secondary btn-lg">
+              Explore System Diagrams
+            </a>
+            <a href="#sandbox" class="btn btn-ghost btn-lg">
+              Try Deterministic Preview
+            </a>
+          </div>
+
+          <dl class="hero-metrics">
+            <div class="metric-card">
+              <dt>AI Planning Stage</dt>
+              <dd>OpenAI Responses API (Strict JSON)</dd>
+            </div>
+            <div class="metric-card">
+              <dt>Validation Stage</dt>
+              <dd>Deterministic Schema &amp; Policy Gate</dd>
+            </div>
+            <div class="metric-card">
+              <dt>Infrastructure Output</dt>
+              <dd>Fixed Allowlisted Terraform Only</dd>
+            </div>
+            <div class="metric-card">
+              <dt>Access Governance</dt>
+              <dd>Explicit Owner Approval Required</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- The Idea / 3-Stage Architecture Principles -->
+      <section id="idea" class="section">
+        <div class="container">
+          <div class="section-head reveal">
+            <p class="section-kicker">The Idea &amp; Threat Boundaries</p>
+            <h2 class="section-title">
+              AI proposes. Deterministic code validates. Humans approve.
+            </h2>
+            <p class="section-lead">
+              Letting an LLM write raw Terraform or execute cloud changes directly
+              is an anti-pattern. Architecture Studio enforces hard trust
+              boundaries between live OpenAI signals, structured model reasoning,
+              and fixed infrastructure templates.
+            </p>
+          </div>
+
+          <div class="pillar-grid">
+            <article class="card reveal">
+              <span class="step-badge">Stage 01 &middot; Signals</span>
+              <h3>Official OpenAI Landscape with Provenance</h3>
+              <p>
+                Fetches the account-visible model catalog from
+                <code>api.openai.com/v1/models</code> server-side (never exposing
+                <code>OPENAI_API_KEY</code> to the browser) alongside the official
+                <code>openai.com/news/rss.xml</code> feed with explicit cache,
+                stale, and unavailable states.
+              </p>
+            </article>
+
+            <article class="card reveal">
+              <span class="step-badge">Stage 02 &middot; Planner &amp; Reviewer</span>
+              <h3>Strict Responses API Schema + Deterministic Gate</h3>
+              <p>
+                The OpenAI Responses API emits a strict JSON proposal
+                (<code>summary</code>, <code>components</code>,
+                <code>assumptions</code>, <code>tradeoffs</code>,
+                <code>risks</code>, <code>sourceIds</code>). A separate
+                non-AI deterministic reviewer rejects unknown components,
+                untrusted source IDs, or prompt-injected instructions.
+              </p>
+            </article>
+
+            <article class="card reveal">
+              <span class="step-badge">Stage 03 &middot; Artifact Tool</span>
+              <h3>Allowlisted Terraform Preview — Zero Auto-Apply</h3>
+              <p>
+                Maps validated enums (<code>cloud_run</code>,
+                <code>cloud_storage</code>, <code>pubsub</code>,
+                <code>secret_manager</code>) plus regex-checked project ID and
+                region into fixed HCL templates and a qualitative cost/security
+                checklist. Model text is never interpolated into Terraform.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Mermaid.js Diagrams -->
+      <section id="architecture" class="section section-alt">
+        <div class="container">
+          <div class="section-head split-head reveal">
+            <div>
+              <p class="section-kicker">Interactive System Diagrams</p>
+              <h2 class="section-title">Architecture &amp; Trust Boundaries</h2>
+            </div>
+
+            <div
+              class="diagram-tabs"
+              role="tablist"
+              aria-label="Select architecture diagram"
+            >
+              <button
+                type="button"
+                role="tab"
+                class="tab-btn is-active"
+                aria-selected="true"
+                data-diagram="studio"
+              >
+                Studio Architecture
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="tab-btn"
+                aria-selected="false"
+                data-diagram="guardrails"
+              >
+                3-Stage Guardrail Flow
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="tab-btn"
+                aria-selected="false"
+                data-diagram="approval"
+              >
+                Access Approval Gate
+              </button>
+            </div>
+          </div>
+
+          <p id="diagram-caption" class="diagram-caption">
+            API-first architecture separating live OpenAI signal ingestion,
+            Responses API structured planning, deterministic validation, and
+            human-reviewed Terraform generation.
+          </p>
+
+          <div class="diagram-shell reveal">
+            <div class="diagram-toolbar">
+              <span class="diagram-badge">Mermaid.js &middot; Live Rendered</span>
+              <div class="diagram-toolbar-actions">
+                <button type="button" id="toggle-source" class="btn-chip">
+                  View Source
+                </button>
+                <button type="button" id="copy-diagram" class="btn-chip">
+                  Copy Mermaid
+                </button>
+              </div>
+            </div>
+            <div
+              id="mermaid-stage"
+              class="mermaid-stage"
+              role="img"
+              aria-label="Interactive OpenAI Architecture Studio diagram"
+            >
+              <p class="diagram-loading">Rendering architecture diagram...</p>
+            </div>
+            <pre id="mermaid-source" class="mermaid-source" hidden><code></code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Interactive Client-Side Deterministic Terraform Preview Sandbox -->
+      <section id="sandbox" class="section">
+        <div class="container">
+          <div class="section-head reveal">
+            <p class="section-kicker">Interactive Deterministic Artifact Preview</p>
+            <h2 class="section-title">Inspect fixed allowlisted Terraform output</h2>
+            <p class="section-lead">
+              Try the exact deterministic artifact generator from
+              <code>server.mjs</code> directly in your browser. User prompts and
+              model text are never interpolated — only validated enums, project
+              IDs, and GCP regions.
+            </p>
+          </div>
+
+          <div class="sandbox-grid reveal">
+            <form id="terraform-sandbox-form" class="card sandbox-controls">
+              <div class="form-row">
+                <div class="field">
+                  <label for="tf-project">GCP Project ID</label>
+                  <span class="field-hint">6–30 lowercase letters, digits, hyphens</span>
+                  <input
+                    id="tf-project"
+                    name="projectId"
+                    type="text"
+                    required
+                    value="openai-studio-demo"
+                    pattern="[a-z][a-z0-9-]{4,28}[a-z0-9]"
+                    minlength="6"
+                    maxlength="30"
+                  />
+                </div>
+                <div class="field">
+                  <label for="tf-region">GCP Region</label>
+                  <span class="field-hint">e.g. us-central1, europe-west1</span>
+                  <input
+                    id="tf-region"
+                    name="region"
+                    type="text"
+                    required
+                    value="us-central1"
+                    pattern="[a-z]+(-[a-z]+)+[0-9]"
+                    maxlength="32"
+                  />
+                </div>
+              </div>
+
+              <fieldset class="checkbox-fieldset">
+                <legend>Allowlisted GCP Components</legend>
+                <div class="checkbox-grid">
+                  <label class="check-card">
+                    <input type="checkbox" name="component" value="cloud_run" checked />
+                    <span>
+                      <strong>Cloud Run</strong>
+                      <small>Internal ingress, max 3 instances</small>
+                    </span>
+                  </label>
+                  <label class="check-card">
+                    <input type="checkbox" name="component" value="cloud_storage" checked />
+                    <span>
+                      <strong>Cloud Storage</strong>
+                      <small>Uniform access, public prevention</small>
+                    </span>
+                  </label>
+                  <label class="check-card">
+                    <input type="checkbox" name="component" value="pubsub" />
+                    <span>
+                      <strong>Pub/Sub</strong>
+                      <small>7-day message retention topic</small>
+                    </span>
+                  </label>
+                  <label class="check-card">
+                    <input type="checkbox" name="component" value="secret_manager" />
+                    <span>
+                      <strong>Secret Manager</strong>
+                      <small>Secret container, prevent_destroy</small>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="sandbox-actions">
+                <button type="submit" class="btn btn-primary">
+                  Generate Preview
+                </button>
+                <button type="button" id="copy-tf" class="btn btn-secondary">
+                  Copy main.tf
+                </button>
+              </div>
+              <p class="sandbox-disclaimer">
+                Preview only — no GCP credentials, no <code>terraform plan</code>,
+                and no auto-apply endpoint.
+              </p>
+            </form>
+
+            <div class="code-shell">
+              <div class="code-header">
+                <span>main.tf (deterministic allowlist output)</span>
+                <span class="safety-badge">PLAN BEFORE APPLY</span>
+              </div>
+              <pre id="tf-output" class="code-output"><code></code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Request Access (Explicit Owner Approval Required) -->
+      <section id="request-access" class="section section-alt">
+        <div class="container access-grid">
+          <div class="access-copy reveal">
+            <span class="approval-pill">Explicit Owner Approval Required</span>
+            <h2 class="section-title">Request access to OpenAI Architecture Studio</h2>
+            <p class="section-lead">
+              Want to try the live OpenAI Responses API studio environment,
+              collaborate on the OpenAPI 3.1 contract, or request access to the
+              deployed workspace on <code>openai.kubedog.dev</code>? Submit your
+              request below — <strong>Diego (<code>@diegoopslabs</code>)</strong>
+              personally reviews and approves every request before access is
+              granted.
+            </p>
+
+            <ol class="approval-steps">
+              <li>
+                <strong>Submit Request</strong>
+                <span>Complete the form to open a structured access request in <code>diegoopslabs/ki-architecture-studio</code>.</span>
+              </li>
+              <li>
+                <strong>Owner Review</strong>
+                <span>The request starts as <code>pending-approval</code>. Only <code>@diegoopslabs</code> can apply <code>approved</code> or <code>denied</code>.</span>
+              </li>
+              <li>
+                <strong>Access Provisioned</strong>
+                <span>Once explicitly approved, Diego provisions your access and shares onboarding details.</span>
+              </li>
+            </ol>
+          </div>
+
+          <div class="access-form-card reveal">
+            <form id="access-request-form" novalidate>
+              <div class="form-row">
+                <div class="field">
+                  <label for="fullName">Full Name</label>
+                  <span id="fullName-hint" class="field-hint">Your name for the approval audit trail</span>
+                  <input
+                    id="fullName"
+                    name="fullName"
+                    type="text"
+                    required
+                    minlength="2"
+                    autocomplete="name"
+                    aria-describedby="fullName-hint"
+                    data-error="fullName-error"
+                    placeholder="Grace Hopper"
+                  />
+                  <div id="fullName-error" class="error-msg">
+                    Please enter your full name (at least 2 characters).
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="email">Email Address</label>
+                  <span id="email-hint" class="field-hint">Format: you@domain.com</span>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    required
+                    autocomplete="email"
+                    aria-describedby="email-hint"
+                    data-error="email-error"
+                    placeholder="you@organization.dev"
+                  />
+                  <div id="email-error" class="error-msg">
+                    Enter a valid email address in the format you@example.com.
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="field">
+                  <label for="organization">Organization / Role</label>
+                  <span id="organization-hint" class="field-hint">Team, company, or engineering role</span>
+                  <input
+                    id="organization"
+                    name="organization"
+                    type="text"
+                    required
+                    minlength="2"
+                    autocomplete="organization"
+                    aria-describedby="organization-hint"
+                    data-error="organization-error"
+                    placeholder="Principal Cloud Architect"
+                  />
+                  <div id="organization-error" class="error-msg">
+                    Please enter your team or organization.
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="githubHandle">GitHub Username <span class="optional">(optional)</span></label>
+                  <span id="githubHandle-hint" class="field-hint">Without the @ symbol</span>
+                  <input
+                    id="githubHandle"
+                    name="githubHandle"
+                    type="text"
+                    autocomplete="username"
+                    aria-describedby="githubHandle-hint"
+                    placeholder="octocat"
+                  />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="reason">Why are you requesting access?</label>
+                <span id="reason-hint" class="field-hint">Share your OpenAI + GCP use case or what you want to evaluate (min 15 chars)</span>
+                <textarea
+                  id="reason"
+                  name="reason"
+                  rows="3"
+                  required
+                  minlength="15"
+                  aria-describedby="reason-hint"
+                  data-error="reason-error"
+                  placeholder="Evaluating the OpenAI Responses API structured planner and deterministic Terraform guardrails..."
+                ></textarea>
+                <div id="reason-error" class="error-msg">
+                  Please provide at least 15 characters describing your request.
+                </div>
+              </div>
+
+              <div class="form-footer">
+                <p class="form-note">
+                  Opens a pre-filled GitHub access request in
+                  <code>diegoopslabs/ki-architecture-studio</code> awaiting
+                  <code>@diegoopslabs</code> approval.
+                </p>
+                <button type="submit" class="btn btn-primary btn-lg">
+                  Continue to Approval Request
+                  <span aria-hidden="true">&rarr;</span>
+                </button>
+              </div>
+
+              <div id="submission-status" class="submission-status" role="status" hidden>
+                <strong>Access request prepared (Pending Owner Approval)</strong>
+                <p>
+                  Submit the pre-filled GitHub request so Diego receives your
+                  request for explicit review and approval:
+                </p>
+                <div class="submission-actions">
+                  <a
+                    id="github-issue-link"
+                    href="https://github.com/diegoopslabs/ki-architecture-studio/issues/new?template=access-request.yml"
+                    target="_blank"
+                    rel="noreferrer"
+                    class="btn btn-primary"
+                  >
+                    Submit Request on GitHub &rarr;
+                  </a>
+                  <button type="button" id="copy-request-btn" class="btn btn-secondary">
+                    Copy Request Summary
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>OpenAI Architecture Studio</strong> &middot;
+          <code>openai.kubedog.dev</code> &middot; Built by
+          <a href="https://github.com/diegoopslabs" target="_blank" rel="noreferrer">
+            diegoopslabs
+          </a>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/diegoopslabs/ki-architecture-studio" target="_blank" rel="noreferrer">
+            Repository
+          </a>
+          <a href="https://github.com/diegoopslabs/ki-architecture-studio/blob/main/openapi.yaml" target="_blank" rel="noreferrer">
+            OpenAPI 3.1
+          </a>
+          <a href="https://github.com/diegoopslabs/ki-architecture-studio/blob/main/docs/ARCHITECTURE.md" target="_blank" rel="noreferrer">
+            Architecture Docs
+          </a>
+          <a href="https://radar.gemini.kubedog.dev" target="_blank" rel="noreferrer">
+            GCP AI Radar (Gemini)
+          </a>
+        </div>
+      </div>
+    </footer>
+
+    <div id="a11y-announcer" aria-live="polite" class="visually-hidden"></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
