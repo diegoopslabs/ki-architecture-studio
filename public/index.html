@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f3f5fa">
+    <title>Architecture Studio</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Architecture Studio home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>architecture<span class="brand-light">studio</span></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a class="active" href="#overview">Overview</a>
+        <a href="#signals">Signals</a>
+        <a href="#architect">Architect</a>
+      </nav>
+      <div class="topbar-right">
+        <span id="modeBadge" class="mode-badge"><span class="status-dot"></span> Checking mode</span>
+        <a class="api-link" href="/openapi.yaml">API <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main class="shell">
+      <section id="overview" class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> INTELLIGENCE &amp; INFRASTRUCTURE</div>
+          <h1>From signal to<br><span>architecture.</span></h1>
+          <p>Explore OpenAI’s product landscape. Shape a thoughtful GCP design. Keep every consequential step in human hands.</p>
+          <a class="primary-link" href="#architect">Start designing <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="hero-visual" aria-label="A conceptual diagram from signals to a cloud architecture">
+          <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
+          <div class="visual-core"><span class="core-spark">✳</span><small>SYSTEM<br>DESIGN</small></div>
+          <div class="visual-node node-openai"><span class="node-symbol">◉</span><span>OpenAI<br><small>signals</small></span></div>
+          <div class="visual-node node-plan"><span class="node-symbol">⌘</span><span>Planner<br><small>proposal</small></span></div>
+          <div class="visual-node node-review"><span class="node-symbol">✓</span><span>Review<br><small>human gate</small></span></div>
+          <div class="visual-node node-cloud"><span class="node-symbol">▤</span><span>GCP<br><small>artifacts</small></span></div>
+          <span class="visual-caption">A deliberate path from discovery to review</span>
+        </div>
+      </section>
+
+      <section id="signals" class="section-block">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">01 / LANDSCAPE</div>
+            <h2>Signals, with provenance.</h2>
+            <p class="section-subtitle">Live source data stays separate from architecture proposals.</p>
+          </div>
+          <button id="refreshSignals" class="text-button" type="button">↻ <span>Refresh sources</span></button>
+        </div>
+        <div class="signal-grid">
+          <article class="panel signal-panel">
+            <div class="panel-heading">
+              <div class="panel-icon icon-purple">◉</div>
+              <div><h3>Model inventory</h3><span>Models available to the configured API key</span></div>
+              <span class="live-chip"><i></i> INVENTORY</span>
+            </div>
+            <div id="modelsState" class="source-state" aria-live="polite">Loading the official model inventory…</div>
+            <div id="modelsList" class="model-list"></div>
+            <div class="source-footer"><a class="source-url" href="https://api.openai.com/v1/models" target="_blank" rel="noreferrer">OpenAI Models API ↗</a><span id="modelsFetchedAt">—</span></div>
+          </article>
+          <article class="panel signal-panel">
+            <div class="panel-heading">
+              <div class="panel-icon icon-coral">↗</div>
+              <div><h3>OpenAI news</h3><span>Official RSS · news, not measured trends</span></div>
+              <span class="live-chip"><i></i> NEWS</span>
+            </div>
+            <div id="newsState" class="source-state" aria-live="polite">Loading the official news feed…</div>
+            <div id="newsList" class="news-list"></div>
+            <div class="source-footer"><a class="source-url" href="https://openai.com/news/rss.xml" target="_blank" rel="noreferrer">OpenAI News RSS ↗</a><span id="newsFetchedAt">—</span></div>
+          </article>
+        </div>
+        <p class="signal-note"><span aria-hidden="true">ⓘ</span> News coverage reflects feed entries and publication dates. It is not a popularity, usage, or market-trend measurement.</p>
+      </section>
+
+      <section id="architect" class="section-block architect-section">
+        <div class="section-heading">
+          <div>
+            <div class="eyebrow">02 / ARCHITECT</div>
+            <h2>Design with guardrails.</h2>
+            <p class="section-subtitle">A planner proposes. A deterministic reviewer validates. You decide what becomes an artifact.</p>
+          </div>
+          <span class="safety-tag"><span>⌑</span> NO AUTO-DEPLOY</span>
+        </div>
+        <div class="architect-grid">
+          <article class="panel planner-panel">
+            <div class="step-line">
+              <span class="step-number">01</span>
+              <div><h3>Describe the system</h3><p>The planner returns a structured proposal with assumptions, tradeoffs, risks and official sources.</p></div>
+            </div>
+            <form id="proposalForm">
+              <label for="requestInput">What are you building?</label>
+              <textarea id="requestInput" name="request" minlength="12" maxlength="1500" required placeholder="A private API for a small team that processes uploaded documents asynchronously…"></textarea>
+              <div class="form-hint"><span>Do not include credentials or sensitive data.</span><span id="charCount">0 / 1500</span></div>
+              <button class="button-primary" type="submit">Draft architecture <span aria-hidden="true">→</span></button>
+            </form>
+            <div id="proposalState" class="inline-state" aria-live="polite"></div>
+            <div id="proposalOutput" class="proposal-output hidden"></div>
+          </article>
+
+          <article class="panel artifact-panel">
+            <div class="step-line">
+              <span class="step-number step-muted">02</span>
+              <div><h3>Review the footprint</h3><p>Fixed templates only. Costs are qualitative; verify current GCP pricing and impact.</p></div>
+            </div>
+            <form id="artifactForm">
+              <div class="field-row">
+                <div><label for="projectId">GCP project ID</label><input id="projectId" name="projectId" autocomplete="off" placeholder="example-project" pattern="[a-z][a-z0-9-]{4,28}[a-z0-9]" minlength="6" maxlength="30" required></div>
+                <div><label for="region">Region</label><input id="region" name="region" autocomplete="off" placeholder="us-central1" pattern="[a-z]+(-[a-z]+)+[0-9]" maxlength="32" required></div>
+              </div>
+              <fieldset>
+                <legend>Allowlisted components</legend>
+                <div class="component-options">
+                  <label><input type="checkbox" name="component" value="cloud_run"><span>Cloud Run <small>Moderate impact</small></span></label>
+                  <label><input type="checkbox" name="component" value="cloud_storage"><span>Cloud Storage <small>Low–moderate</small></span></label>
+                  <label><input type="checkbox" name="component" value="pubsub"><span>Pub/Sub <small>Low–moderate</small></span></label>
+                  <label><input type="checkbox" name="component" value="secret_manager"><span>Secret Manager <small>Low–moderate</small></span></label>
+                </div>
+              </fieldset>
+              <button class="button-secondary" type="submit">Generate review artifact <span aria-hidden="true">→</span></button>
+            </form>
+            <div id="artifactState" class="inline-state" aria-live="polite"></div>
+            <div id="artifactOutput" class="artifact-output hidden"></div>
+          </article>
+        </div>
+        <div class="workflow-note"><span class="workflow-lock">⌑</span><div><strong>Human review boundary</strong><p>The app generates Terraform text only. It has no GCP credentials and cannot run <code>terraform plan</code> or <code>apply</code>. Inspect the files, review impacts, then run a plan yourself in a trusted environment.</p></div><span class="boundary-label">PLAN BEFORE APPLY</span></div>
+      </section>
+
+      <footer>
+        <span>Architecture Studio <span class="footer-muted">· MVP</span></span>
+        <span><a href="/openapi.yaml">OpenAPI 3.1</a><span class="footer-separator">/</span><a href="https://openai.com/news/rss.xml" target="_blank" rel="noreferrer">Official news feed ↗</a></span>
+        <span class="footer-muted">No authentication · local demo · apply disabled</span>
+      </footer>
+    </main>
+  </body>
+</html>
