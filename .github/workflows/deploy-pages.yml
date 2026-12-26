@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy Showcase to openai.kubedog.dev
+    name: Deploy Showcase to idp.openai.kubedog.dev
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

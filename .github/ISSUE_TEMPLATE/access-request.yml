@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Access to **OpenAI Architecture Studio** (`https://openai.kubedog.dev`) is gated behind explicit owner review.
+        Access to **OpenAI Architecture Studio** (`https://idp.openai.kubedog.dev`) is gated behind explicit owner review.
         Every request starts as **Pending Approval** and requires approval from `@diegoopslabs`.
   - type: input
     id: full_name

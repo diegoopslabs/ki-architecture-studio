@@ -2,7 +2,7 @@
 
 > **From OpenAI signals to reviewed GCP infrastructure** — An API-first studio pairing the official OpenAI Models API, OpenAI News RSS, and OpenAI Responses API structured planner with a deterministic policy reviewer and fixed allowlisted Terraform preview templates.
 
-- **Public Showcase & Interactive Preview**: https://openai.kubedog.dev *(GitHub Pages custom domain)*
+- **Public Showcase & Interactive Preview**: https://idp.openai.kubedog.dev *(GitHub Pages custom domain)*
 - **OpenAPI 3.1 Contract**: [`openapi.yaml`](./openapi.yaml)
 - **Architecture & Threat Boundaries**: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) & [`docs/overview.md`](./docs/overview.md)
 - **Companion Gemini / Google ADK Portal**: [`diegoopslabs/gcp-ai-radar`](https://github.com/diegoopslabs/gcp-ai-radar) (`https://radar.gemini.kubedog.dev`)
@@ -16,7 +16,7 @@ AI proposes, deterministic code validates, and humans explicitly approve every c
 ```mermaid
 flowchart LR
   subgraph Public["Public Showcase & Owner-Gated Access"]
-    Visitor["Visitor"] --> Pages["GitHub Pages (openai.kubedog.dev)"]
+    Visitor["Visitor"] --> Pages["GitHub Pages (idp.openai.kubedog.dev)"]
     Pages -->|"Request Access"| Gate["GitHub Issue + Owner Approval Gate"]
     Gate -->|"Explicit @diegoopslabs Approval"| Owner["Diego (@diegoopslabs)"]
   end
@@ -44,13 +44,13 @@ flowchart LR
   1. **Planner (`POST /api/proposals`)**: Calls OpenAI Responses API with a strict JSON schema (`additionalProperties: false`) and bounded untrusted source context (or clearly labeled deterministic demo mode when no key is set).
   2. **Deterministic Reviewer**: Non-AI schema & policy validator that rejects malformed responses, unknown component IDs, and untrusted source references before any artifact can be generated.
   3. **Deterministic Terraform Preview (`POST /api/artifacts/preview`)**: Emits fixed HCL templates solely from validated enums (`cloud_run`, `cloud_storage`, `pubsub`, `secret_manager`), regex-checked project IDs, and GCP regions — never interpolating user prompts or model text, and exposing no auto-apply endpoint.
-- **Public OpenAI-Inspired Showcase (`site/` → `https://openai.kubedog.dev`)**: Features interactive Mermaid.js architecture diagrams, an in-browser deterministic Terraform preview sandbox, and an **owner-gated Request Access workflow** enforced by `.github/workflows/access-request-approval.yml`.
+- **Public OpenAI-Inspired Showcase (`site/` → `https://idp.openai.kubedog.dev`)**: Features interactive Mermaid.js architecture diagrams, an in-browser deterministic Terraform preview sandbox, and an **owner-gated Request Access workflow** enforced by `.github/workflows/access-request-approval.yml`.
 
 ---
 
 ## Requesting Access (Owner Approval Required)
 
-1. Visit **https://openai.kubedog.dev/#request-access** (or open a [Request Studio Access](https://github.com/diegoopslabs/ki-architecture-studio/issues/new?template=access-request.yml) issue directly).
+1. Visit **https://idp.openai.kubedog.dev/#request-access** (or open a [Request Studio Access](https://github.com/diegoopslabs/ki-architecture-studio/issues/new?template=access-request.yml) issue directly).
 2. Submit your name, email, organization/role, and OpenAI + GCP use case.
 3. `.github/workflows/access-request-approval.yml` labels every new request `pending-approval` and enforces that **only `@diegoopslabs`** can apply `approved` or `denied`.
 
@@ -105,7 +105,7 @@ curl -s -X POST http://127.0.0.1:3000/api/artifacts/preview \
 | [`server.mjs`](./server.mjs) | Dependency-free Node.js API server (OpenAI Models, News RSS, Responses API planner, deterministic reviewer, Terraform preview tool) |
 | [`openapi.yaml`](./openapi.yaml) | OpenAPI 3.1 API specification |
 | [`public/`](./public) | Interactive local studio web application |
-| [`site/`](./site) | Public OpenAI-inspired showcase deployed via GitHub Pages to `https://openai.kubedog.dev` (`CNAME`, interactive Mermaid diagrams, Terraform sandbox, Request Access form) |
+| [`site/`](./site) | Public OpenAI-inspired showcase deployed via GitHub Pages to `https://idp.openai.kubedog.dev` (`CNAME`, interactive Mermaid diagrams, Terraform sandbox, Request Access form) |
 | [`test/server.test.mjs`](./test/server.test.mjs) | 14 built-in Node tests covering RSS sanitization, streaming size limits, schema validation, host/origin security, and deterministic Terraform output |
 | [`docs/`](./docs) | Detailed architecture ([`ARCHITECTURE.md`](./docs/ARCHITECTURE.md)) and MVP specification ([`overview.md`](./docs/overview.md)) |
 | [`.github/`](./.github) | GitHub Pages deploy (`deploy-pages.yml`), CI test suite (`ci.yml`), and owner-only access approval gate (`access-request-approval.yml`) |

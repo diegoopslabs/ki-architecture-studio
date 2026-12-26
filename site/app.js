@@ -37,11 +37,11 @@ const DIAGRAMS = {
   },
   approval: {
     caption:
-      "Explicit owner-gated onboarding: visitors explore OpenAI Architecture Studio on openai.kubedog.dev and submit an access request that requires @diegoopslabs approval before access is provisioned.",
+      "Explicit owner-gated onboarding: visitors explore OpenAI Architecture Studio on idp.openai.kubedog.dev and submit an access request that requires @diegoopslabs approval before access is provisioned.",
     source: `sequenceDiagram
   autonumber
   participant Visitor as Requester
-  participant Site as Showcase (openai.kubedog.dev)
+  participant Site as Showcase (idp.openai.kubedog.dev)
   participant Gate as GitHub Issue + Approval Workflow
   participant Owner as Diego (@diegoopslabs)
   participant Studio as Live OpenAI Studio Access

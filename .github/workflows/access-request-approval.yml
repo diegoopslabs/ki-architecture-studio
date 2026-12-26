@@ -38,7 +38,7 @@ jobs:
               body: [
                 '### Access Request Received — Pending Owner Approval',
                 '',
-                'Thank you for requesting access to **OpenAI Architecture Studio** (`https://openai.kubedog.dev`).',
+                'Thank you for requesting access to **OpenAI Architecture Studio** (`https://idp.openai.kubedog.dev`).',
                 '',
                 '- **Status**: `pending-approval`',
                 '- **Required Approver**: `@diegoopslabs`',
@@ -95,7 +95,7 @@ jobs:
                 body: [
                   `### Access Approved by @${allowedOwner}`,
                   '',
-                  'Your access request for **OpenAI Architecture Studio** (`https://openai.kubedog.dev`) has been approved.',
+                  'Your access request for **OpenAI Architecture Studio** (`https://idp.openai.kubedog.dev`) has been approved.',
                 ].join('\n'),
               });
             } else {

@@ -24,13 +24,13 @@ sequenceDiagram
 
 ---
 
-## 2. Public Discovery vs. Owner-Gated Access (`openai.kubedog.dev`)
+## 2. Public Discovery vs. Owner-Gated Access (`idp.openai.kubedog.dev`)
 
 ```mermaid
 sequenceDiagram
   autonumber
   participant Visitor as External Visitor
-  participant Site as GitHub Pages (openai.kubedog.dev)
+  participant Site as GitHub Pages (idp.openai.kubedog.dev)
   participant Gate as GitHub Issues + Approval Workflow
   participant Owner as Diego (@diegoopslabs)
 
@@ -43,17 +43,17 @@ sequenceDiagram
 
 ---
 
-## 3. Custom Domain & DNS Setup (`openai.kubedog.dev`)
+## 3. Custom Domain & DNS Setup (`idp.openai.kubedog.dev`)
 
-The public showcase in `site/` includes `site/CNAME` set to `openai.kubedog.dev` and is automatically deployed by `.github/workflows/deploy-pages.yml`.
+The public showcase in `site/` includes `site/CNAME` set to `idp.openai.kubedog.dev` and is automatically deployed by `.github/workflows/deploy-pages.yml`.
 
-To complete DNS delegation for `openai.kubedog.dev`, create a `CNAME` record in the `kubedog.dev` DNS zone:
+To complete DNS delegation for `idp.openai.kubedog.dev`, create a `CNAME` record in the `openai.kubedog.dev` (or `kubedog.dev`) DNS zone:
 
 | Record Name | Type | TTL | Target |
 |---|---|---|---|
-| `openai.kubedog.dev.` | `CNAME` | `300` | `diegoopslabs.github.io.` |
+| `idp.openai.kubedog.dev.` | `CNAME` | `300` | `diegoopslabs.github.io.` |
 
-Once the `CNAME` resolves globally, GitHub Pages automatically provisions a Let's Encrypt TLS certificate and enforces HTTPS on `https://openai.kubedog.dev`.
+Once the `CNAME` resolves globally, GitHub Pages automatically provisions a Let's Encrypt TLS certificate and enforces HTTPS on `https://idp.openai.kubedog.dev`.
 
 ---
 
