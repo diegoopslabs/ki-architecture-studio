@@ -1,0 +1,278 @@
+openapi: 3.1.0
+info:
+  title: Architecture Studio API
+  version: 0.1.0
+  description: >
+    API-first MVP for official OpenAI inventory/news, structured architecture proposals,
+    deterministic GCP Terraform previews, and human review. No authentication or apply
+    endpoint is implemented; run locally only.
+servers:
+  - url: http://127.0.0.1:3000
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Report service stages and disabled apply capability
+      responses:
+        "200":
+          description: Service status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, openAIConfigured, planner, reviewer, artifactTool, applyAvailable]
+                properties:
+                  ok: { type: boolean }
+                  openAIConfigured: { type: boolean }
+                  planner: { type: string }
+                  reviewer: { type: string }
+                  artifactTool: { type: string }
+                  applyAvailable: { const: false }
+  /api/news:
+    get:
+      operationId: getOpenAINews
+      summary: Fetch official OpenAI RSS news items
+      description: News feed items are untrusted content and are not measured trends.
+      responses:
+        "200":
+          description: Live or cached feed; stale responses include stale true and an error message
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [source, fetchedAt, classification, items, cache, stale]
+                properties:
+                  source: { type: string, format: uri }
+                  fetchedAt: { type: string, format: date-time }
+                  classification: { const: "official-source news; not measured trends" }
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/NewsItem" }
+                  cache: { type: string, enum: [hit, miss, stale] }
+                  stale: { type: boolean }
+                  error: { type: string }
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/models:
+    get:
+      operationId: getOpenAIModels
+      summary: Fetch the official OpenAI model inventory
+      description: Without a server-side API key returns an empty, explicitly labeled demo state, never a fabricated current inventory.
+      responses:
+        "200":
+          description: Live inventory or demo empty state
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mode, source, scope, fetchedAt, items]
+                properties:
+                  mode: { type: string, enum: [live, demo] }
+                  source: { type: string, format: uri }
+                  scope: { type: string }
+                  fetchedAt: { type: [string, "null"], format: date-time }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, ownedBy]
+                      properties:
+                        id: { type: string }
+                        ownedBy: { type: [string, "null"] }
+                  message: { type: string }
+                  cache: { type: string }
+                  stale: { type: boolean }
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/proposals:
+    post:
+      operationId: createArchitectureProposal
+      summary: Plan and validate an architecture proposal
+      description: Planner (Responses API or deterministic demo) is followed by deterministic schema/policy validation. The reviewer is not a second AI call.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [request]
+              properties:
+                request:
+                  type: string
+                  minLength: 12
+                  maxLength: 1500
+      responses:
+        "200":
+          description: Structured proposal and independent deterministic reviewer stage
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mode, stages, proposal]
+                properties:
+                  mode: { type: string, enum: [live, demo] }
+                  stages:
+                    type: object
+                    required: [planner, reviewer]
+                    properties:
+                      planner:
+                        type: object
+                        required: [status, implementation]
+                        properties:
+                          status: { type: string, enum: [completed, demo-placeholder] }
+                          implementation: { type: string }
+                      reviewer:
+                        type: object
+                        required: [stage, kind, passed, checks, findings]
+                        properties:
+                          stage: { const: deterministic-reviewer }
+                          kind: { type: string }
+                          passed: { type: boolean }
+                          checks: { type: array, items: { type: string } }
+                          findings: { type: array, items: { type: string } }
+                  proposal: { $ref: "#/components/schemas/Proposal" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "502":
+          $ref: "#/components/responses/UpstreamFailure"
+  /api/artifacts/preview:
+    post:
+      operationId: createTerraformPreview
+      summary: Generate deterministic Terraform and human review material
+      description: Fixed allowlisted templates only. This does not run Terraform, produce a plan, authenticate to GCP, or apply changes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [projectId, region, components]
+              properties:
+                projectId:
+                  type: string
+                  pattern: "^[a-z][a-z0-9-]{4,28}[a-z0-9]$"
+                region:
+                  type: string
+                  pattern: "^[a-z]+(-[a-z]+)+[0-9]$"
+                components:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum: [cloud_run, cloud_storage, pubsub, secret_manager]
+      responses:
+        "200":
+          description: Reviewable fixed-template Terraform plus qualitative cost/impact and plan-before-apply checklist
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [projectId, region, components, files, review]
+                properties:
+                  projectId: { type: string }
+                  region: { type: string }
+                  components: { type: array, items: { type: string } }
+                  files:
+                    type: object
+                    required: [main.tf]
+                    properties:
+                      main.tf: { type: string }
+                  review:
+                    type: object
+                    required: [stage, humanReviewRequired, applyAvailable, costEstimate, costImpact, impactReview, planBeforeApply, warning]
+                    properties:
+                      stage: { const: deterministic-component-artifact-tool }
+                      humanReviewRequired: { const: true }
+                      applyAvailable: { const: false }
+                      costEstimate: { type: string }
+                      costImpact: { type: array, items: { type: object } }
+                      impactReview: { type: array, items: { type: object } }
+                      planBeforeApply: { type: array, items: { type: string } }
+                      warning: { type: string }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+components:
+  schemas:
+    NewsItem:
+      type: object
+      required: [title, url, publishedAt, categories]
+      properties:
+        title: { type: string }
+        url: { type: string, format: uri }
+        publishedAt: { type: [string, "null"], format: date-time }
+        categories: { type: array, items: { type: string } }
+    Proposal:
+      type: object
+      required: [summary, components, assumptions, tradeoffs, risks, sources]
+      properties:
+        summary: { type: string }
+        components: { type: array, items: { type: string, enum: [cloud_run, cloud_storage, pubsub, secret_manager] } }
+        assumptions: { type: array, items: { type: string } }
+        tradeoffs: { type: array, items: { type: string } }
+        risks: { type: array, items: { type: string } }
+        sources:
+          type: array
+          items:
+            type: object
+            required: [id, title, url]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              url: { type: string, format: uri }
+  responses:
+    BadRequest:
+      description: Invalid JSON or input
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: Proposal request rate limit reached
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: Non-local Host or mismatched/null browser Origin rejected
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    UnsupportedMediaType:
+      description: POST request must use application/json
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    UpstreamFailure:
+      description: Upstream planner failed or its output was rejected by the reviewer
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unavailable:
+      description: Official source unavailable and no cache is available
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: { $ref: "#/components/schemas/Error" }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
