@@ -88,7 +88,11 @@ paths:
     post:
       operationId: createArchitectureProposal
       summary: Plan and validate an architecture proposal
-      description: Planner (Responses API or deterministic demo) is followed by deterministic schema/policy validation. The reviewer is not a second AI call.
+      description: >
+        A live planner receives bounded, timestamped and provenance-labeled optional OpenAI
+        news/model metadata as untrusted context. Unavailable and stale sources are explicit.
+        A no-key demo does not consume runtime context. News is not a measured trend or
+        capability signal. The deterministic reviewer is not a second AI call.
       requestBody:
         required: true
         content:
@@ -109,7 +113,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [mode, stages, proposal]
+                required: [mode, stages, sourceContext, proposal]
                 properties:
                   mode: { type: string, enum: [live, demo] }
                   stages:
@@ -118,10 +122,11 @@ paths:
                     properties:
                       planner:
                         type: object
-                        required: [status, implementation]
+                        required: [status, implementation, contextUsed]
                         properties:
                           status: { type: string, enum: [completed, demo-placeholder] }
                           implementation: { type: string }
+                          contextUsed: { type: boolean }
                       reviewer:
                         type: object
                         required: [stage, kind, passed, checks, findings]
@@ -131,6 +136,7 @@ paths:
                           passed: { type: boolean }
                           checks: { type: array, items: { type: string } }
                           findings: { type: array, items: { type: string } }
+                  sourceContext: { $ref: "#/components/schemas/PlannerSourceContext" }
                   proposal: { $ref: "#/components/schemas/Proposal" }
         "400":
           $ref: "#/components/responses/BadRequest"
@@ -214,6 +220,44 @@ components:
         url: { type: string, format: uri }
         publishedAt: { type: [string, "null"], format: date-time }
         categories: { type: array, items: { type: string } }
+    ModelInventoryItem:
+      type: object
+      required: [id, ownedBy]
+      properties:
+        id: { type: string }
+        ownedBy: { type: [string, "null"] }
+    PlannerSourceContext:
+      type: object
+      required: [news, modelInventory]
+      properties:
+        news:
+          type: object
+          required: [status, source, fetchedAt, itemCount, items, note]
+          properties:
+            status: { type: string, enum: [available, stale, unavailable, not_used] }
+            source: { type: string, format: uri }
+            fetchedAt: { type: [string, "null"], format: date-time }
+            itemCount: { type: integer, minimum: 0 }
+            items:
+              type: array
+              maxItems: 5
+              items: { $ref: "#/components/schemas/NewsItem" }
+            note: { type: string }
+            error: { type: string }
+        modelInventory:
+          type: object
+          required: [status, source, fetchedAt, itemCount, items, note]
+          properties:
+            status: { type: string, enum: [available, stale, unavailable, not_used] }
+            source: { type: string, format: uri }
+            fetchedAt: { type: [string, "null"], format: date-time }
+            itemCount: { type: integer, minimum: 0 }
+            items:
+              type: array
+              maxItems: 8
+              items: { $ref: "#/components/schemas/ModelInventoryItem" }
+            note: { type: string }
+            error: { type: string }
     Proposal:
       type: object
       required: [summary, components, assumptions, tradeoffs, risks, sources]

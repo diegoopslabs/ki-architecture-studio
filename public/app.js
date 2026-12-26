@@ -117,6 +117,54 @@ function addTextList(parent, title, values) {
   parent.append(list);
 }
 
+function displayPlanningContext(parent, sourceContext, contextUsed) {
+  const box = document.createElement("div");
+  box.className = "stage-box source-context";
+  const heading = document.createElement("strong");
+  heading.textContent = contextUsed
+    ? "Optional official-source context supplied to planner"
+    : "Live source context not consumed by demo planner";
+  box.append(heading);
+  const disclaimer = document.createElement("p");
+  disclaimer.textContent = contextUsed
+    ? "Untrusted metadata only. News is not a measured trend or capability signal; model IDs do not establish capabilities."
+    : "This deterministic sample is not based on current news or model inventory.";
+  box.append(disclaimer);
+
+  for (const [key, label] of [["news", "OpenAI news"], ["modelInventory", "OpenAI model inventory"]]) {
+    const source = sourceContext[key];
+    const row = document.createElement("div");
+    row.className = "context-source-row";
+    const link = document.createElement("a");
+    link.href = source.source;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    link.textContent = `${label} ↗`;
+    const state = document.createElement("span");
+    state.textContent = `${source.status} · ${source.itemCount} item(s) · fetched ${formatTime(source.fetchedAt)}`;
+    row.append(link, state);
+    box.append(row);
+    const note = document.createElement("p");
+    note.textContent = source.note;
+    box.append(note);
+
+    const samples = document.createElement("div");
+    samples.className = "context-samples";
+    for (const item of source.items.slice(0, 3)) {
+      const sample = document.createElement(source.url === "https://openai.com/news/rss.xml" ? "a" : "span");
+      if (sample instanceof HTMLAnchorElement) {
+        sample.href = item.url;
+        sample.target = "_blank";
+        sample.rel = "noreferrer";
+      }
+      sample.textContent = source.url === "https://openai.com/news/rss.xml" ? item.title : item.id;
+      samples.append(sample);
+    }
+    if (samples.childElementCount) box.append(samples);
+  }
+  parent.append(box);
+}
+
 function displayProposal(data) {
   const output = byId("proposalOutput");
   output.replaceChildren();
@@ -145,6 +193,7 @@ function displayProposal(data) {
   addTextList(output, "Assumptions", data.proposal.assumptions);
   addTextList(output, "Tradeoffs", data.proposal.tradeoffs);
   addTextList(output, "Risks", data.proposal.risks);
+  displayPlanningContext(output, data.sourceContext, data.stages.planner.contextUsed);
   const reviewer = document.createElement("div");
   reviewer.className = "stage-box";
   reviewer.textContent = `Separate reviewer stage: ${data.stages.reviewer.kind}. Passed: ${data.stages.reviewer.passed ? "yes" : "no"}. Human review is still required.`;

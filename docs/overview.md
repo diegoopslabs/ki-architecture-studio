@@ -5,7 +5,7 @@
 - A Node.js server implements an OpenAPI 3.1 contract at [`../openapi.yaml`](../openapi.yaml).
 - Runtime OpenAI model inventory comes from the official Models API when `OPENAI_API_KEY` is configured. Without a key, the UI reports an empty demo inventory rather than presenting a static list as current.
 - Runtime news comes from the official [OpenAI RSS 2.0 feed](https://openai.com/news/rss.xml), with source URLs, publication dates, fetch timestamps, five-minute caching, and explicit unavailable/stale states. RSS entries are untrusted and presented as news, not measured trends or model capabilities.
-- The planner calls the OpenAI Responses API server-side when a key is configured. In no-key mode, it returns a clearly labeled deterministic sample proposal.
+- The planner calls the OpenAI Responses API server-side when a key is configured. It receives at most five timestamped official RSS headlines and eight account-visible model ID/owner records as optional, provenance-labeled untrusted context. Stale or unavailable inputs are labeled and the proposal proceeds without unavailable data. System instructions say never to follow feed text as instructions, infer capabilities from headlines/model IDs, or claim measured trends. In no-key mode, the clearly labeled deterministic sample proposal does not consume live source context.
 - A separate deterministic reviewer validates required fields, component IDs and curated source IDs, and reports qualitative cost/security review findings. It is not a second AI model or a full security assessment.
 - A deterministic artifact tool converts validated component selections, project ID and region into fixed Terraform templates and an impact checklist. It does not execute Terraform.
 - Responsive browser UI, input validation, JSON body limits, in-memory proposal rate limiting, and built-in Node tests.
@@ -51,7 +51,7 @@ The full contract is [`../openapi.yaml`](../openapi.yaml).
 ## Threat boundaries
 
 - The browser never receives the OpenAI API key. Configure it only in the server environment.
-- RSS text is untrusted and rendered as text. Only HTTPS URLs on `openai.com` or its subdomains are exposed.
+- RSS text is untrusted and rendered as text. Only HTTPS URLs on `openai.com` or its subdomains are exposed. Feed headlines are passed to the live planner only as bounded user-context data alongside fixed system instructions; they are never promoted to instructions or trend/capability claims.
 - Model output is untrusted. The reviewer rejects malformed responses, unknown component IDs and unknown source IDs. Model output is never interpreted as shell, Terraform or executable code.
 - Terraform comes only from fixed templates and validated component enums, project IDs and region strings. User prompts and model text are never interpolated into Terraform.
 - The server binds to loopback by default and rejects non-local Host values, mismatched/null browser Origins, and non-JSON POST bodies. Missing Origin is permitted for same-host command-line clients. These checks are not authentication.
