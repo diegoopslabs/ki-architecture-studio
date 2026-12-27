@@ -3,6 +3,7 @@
 > **From OpenAI signals to reviewed GCP infrastructure** — An API-first studio pairing the official OpenAI Models API, OpenAI News RSS, and OpenAI Responses API structured planner with a deterministic policy reviewer and fixed allowlisted Terraform preview templates.
 
 - **Public Showcase & Interactive Preview**: https://idp.openai.kubedog.dev *(GitHub Pages custom domain)*
+- **Live IAP-Protected Studio (Cloud Run)**: https://openai.kubedog.dev *(requires explicit owner approval)*
 - **OpenAPI 3.1 Contract**: [`openapi.yaml`](./openapi.yaml)
 - **Architecture & Threat Boundaries**: [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) & [`docs/overview.md`](./docs/overview.md)
 - **Companion Gemini / Google ADK Portal**: [`diegoopslabs/gcp-ai-radar`](https://github.com/diegoopslabs/gcp-ai-radar) (`https://radar.gemini.kubedog.dev`)

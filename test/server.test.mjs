@@ -447,3 +447,93 @@ test("oversized and malformed JSON requests fail validation", async (t) => {
   });
   assert.equal(tooLarge.status, 413);
 });
+
+test("IAP mode cryptographically verifies ES256 JWT assertions and allows configured cloud host", async (t) => {
+  const { generateKeyPairSync, sign } = await import("node:crypto");
+  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const jwk = { ...publicKey.export({ format: "jwk" }), kid: "test-iap-kid", alg: "ES256", use: "sig" };
+  const audience = "/projects/123456/global/backendServices/987654";
+
+  const makeJwt = (payloadOverride = {}) => {
+    const now = Math.floor(Date.now() / 1000);
+    const header = Buffer.from(JSON.stringify({ alg: "ES256", typ: "JWT", kid: "test-iap-kid" })).toString("base64url");
+    const payload = Buffer.from(JSON.stringify({
+      iss: "https://cloud.google.com/iap",
+      aud: audience,
+      sub: "accounts.google.com:12345",
+      email: "alien@kubedog.dev",
+      iat: now - 10,
+      exp: now + 300,
+      ...payloadOverride,
+    })).toString("base64url");
+    const sig = sign("sha256", Buffer.from(`${header}.${payload}`), { key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
+    return `${header}.${payload}.${sig}`;
+  };
+
+  const base = await withServer(t, {
+    env: {
+      IAP_ENABLED: "true",
+      ALLOWED_HOST: "openai.kubedog.dev",
+      IAP_AUDIENCE: audience,
+      OPENAI_API_KEY: "sk-placeholder-configure-in-secret-manager",
+    },
+    iapJwksUrl: "https://iap.test/jwk",
+    fetchImpl: async (url) => {
+      if (url === "https://iap.test/jwk") {
+        return new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+      }
+      throw new Error(`Unexpected fetch ${url}`);
+    },
+  });
+
+  const sendWithHost = (path, headers = {}, body = null, method = "GET") =>
+    new Promise((resolve, reject) => {
+      const req = httpRequest(`${base}${path}`, { method, headers }, (res) => {
+        let raw = "";
+        res.on("data", (chunk) => { raw += chunk; });
+        res.on("end", () => resolve({ status: res.statusCode, body: raw }));
+      });
+      req.on("error", reject);
+      if (body) req.end(body);
+      else req.end();
+    });
+
+  // Health check works without IAP header and treats placeholder key as demo mode
+  const health = await sendWithHost("/api/health", { host: "openai.kubedog.dev" });
+  assert.equal(health.status, 200);
+  const healthJson = JSON.parse(health.body);
+  assert.equal(healthJson.iapEnabled, true);
+  assert.equal(healthJson.openAIConfigured, false);
+
+  // Missing IAP JWT is rejected with 401
+  const noJwt = await sendWithHost("/api/models", { host: "openai.kubedog.dev" });
+  assert.equal(noJwt.status, 401);
+
+  // Wrong audience is rejected with 401
+  const badAud = await sendWithHost("/api/models", {
+    host: "openai.kubedog.dev",
+    "x-goog-iap-jwt-assertion": makeJwt({ aud: "/projects/999/global/backendServices/111" }),
+  });
+  assert.equal(badAud.status, 401);
+
+  // Valid ES256 IAP JWT succeeds for GET and HTTPS Origin POST
+  const okModels = await sendWithHost("/api/models", {
+    host: "openai.kubedog.dev",
+    "x-goog-iap-jwt-assertion": makeJwt(),
+  });
+  assert.equal(okModels.status, 200);
+  assert.equal(JSON.parse(okModels.body).mode, "demo");
+
+  const okPost = await sendWithHost(
+    "/api/artifacts/preview",
+    {
+      host: "openai.kubedog.dev",
+      origin: "https://openai.kubedog.dev",
+      "content-type": "application/json",
+      "x-goog-iap-jwt-assertion": makeJwt(),
+    },
+    JSON.stringify({ projectId: "sample-project", region: "us-central1", components: ["cloud_run"] }),
+    "POST",
+  );
+  assert.equal(okPost.status, 200);
+});

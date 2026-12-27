@@ -1,4 +1,5 @@
 import { createServer as createHttpServer } from "node:http";
+import { createPublicKey, verify as cryptoVerify } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
@@ -7,7 +8,11 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const NEWS_URL = "https://openai.com/news/rss.xml";
 const MODELS_URL = "https://api.openai.com/v1/models";
 const RESPONSES_URL = "https://api.openai.com/v1/responses";
+const IAP_JWKS_URL = "https://www.gstatic.com/iap/verify/public_key-jwk";
+const IAP_ISSUER = "https://cloud.google.com/iap";
+const PLACEHOLDER_KEY_PREFIX = "sk-placeholder-";
 const CACHE_MS = 5 * 60 * 1000;
+const JWKS_CACHE_MS = 60 * 60 * 1000;
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_FEED_BYTES = 1024 * 1024;
 const ARCHITECT_RATE_LIMIT = 8;
@@ -458,10 +463,79 @@ function createCache(ttlMs = CACHE_MS) {
   };
 }
 
-export function createAppServer({ env = process.env, fetchImpl = fetch, feedUrl = NEWS_URL, cacheTtlMs = CACHE_MS } = {}) {
+function getEffectiveOpenAiKey(env) {
+  const key = typeof env.OPENAI_API_KEY === "string" ? env.OPENAI_API_KEY.trim() : "";
+  if (!key || key.startsWith(PLACEHOLDER_KEY_PREFIX)) return "";
+  return key;
+}
+
+function decodeBase64UrlJson(segment) {
+  return JSON.parse(Buffer.from(segment, "base64url").toString("utf8"));
+}
+
+export function createAppServer({ env = process.env, fetchImpl = fetch, feedUrl = NEWS_URL, cacheTtlMs = CACHE_MS, iapJwksUrl = IAP_JWKS_URL } = {}) {
   const cache = createCache(cacheTtlMs);
+  const jwksCache = createCache(JWKS_CACHE_MS);
   const requestsByClient = new Map();
+  const iapEnabled = env.IAP_ENABLED === "true";
+  const allowedHost = typeof env.ALLOWED_HOST === "string" ? env.ALLOWED_HOST.trim().toLowerCase() : "";
+  const openAiKey = getEffectiveOpenAiKey(env);
   let server;
+
+  async function verifyIapAssertion(req) {
+    const assertion = req.headers["x-goog-iap-jwt-assertion"];
+    if (typeof assertion !== "string" || !assertion.trim()) {
+      throw new HttpError(401, "iap_missing", "Missing X-Goog-IAP-JWT-Assertion header.");
+    }
+    if (!env.IAP_AUDIENCE) {
+      throw new HttpError(500, "iap_misconfigured", "IAP_AUDIENCE is not configured.");
+    }
+    const parts = assertion.trim().split(".");
+    if (parts.length !== 3) {
+      throw new HttpError(401, "iap_invalid", "Malformed IAP JWT assertion.");
+    }
+    let header;
+    let payload;
+    try {
+      header = decodeBase64UrlJson(parts[0]);
+      payload = decodeBase64UrlJson(parts[1]);
+    } catch {
+      throw new HttpError(401, "iap_invalid", "Unreadable IAP JWT assertion.");
+    }
+    if (header?.alg !== "ES256" || typeof header?.kid !== "string") {
+      throw new HttpError(401, "iap_invalid", "Unsupported IAP JWT algorithm or missing key ID.");
+    }
+    const jwks = await jwksCache("iap-jwks", async () => {
+      const response = await fetchImpl(iapJwksUrl, { signal: AbortSignal.timeout(8000), headers: { accept: "application/json" } });
+      if (!response.ok) throw new Error(`IAP JWKS fetch failed with HTTP ${response.status}.`);
+      const body = JSON.parse(await readLimitedResponse(response, 128 * 1024));
+      if (!Array.isArray(body?.keys)) throw new Error("Invalid IAP JWKS payload.");
+      return { keys: body.keys };
+    });
+    const jwk = jwks.keys.find((key) => key?.kid === header.kid);
+    if (!jwk) {
+      throw new HttpError(401, "iap_invalid", "Unknown IAP signing key.");
+    }
+    const publicKey = createPublicKey({ key: jwk, format: "jwk" });
+    const signingInput = Buffer.from(`${parts[0]}.${parts[1]}`, "utf8");
+    const signature = Buffer.from(parts[2], "base64url");
+    const validSignature = cryptoVerify("sha256", signingInput, { key: publicKey, dsaEncoding: "ieee-p1363" }, signature);
+    if (!validSignature) {
+      throw new HttpError(401, "iap_invalid", "Invalid IAP JWT signature.");
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (payload?.iss !== IAP_ISSUER || payload?.aud !== env.IAP_AUDIENCE) {
+      throw new HttpError(401, "iap_invalid", "IAP JWT issuer or audience mismatch.");
+    }
+    if (typeof payload?.exp !== "number" || nowSec >= payload.exp + 30 ||
+        typeof payload?.iat !== "number" || nowSec < payload.iat - 30) {
+      throw new HttpError(401, "iap_expired", "IAP JWT assertion is expired or not yet valid.");
+    }
+    if (typeof payload?.email !== "string" || !payload.email) {
+      throw new HttpError(403, "iap_forbidden", "IAP JWT missing authenticated email.");
+    }
+    return { email: payload.email, sub: payload.sub ?? null };
+  }
   const countProposalRequest = (req) => {
     const now = Date.now();
     const key = req.socket.remoteAddress ?? "unknown";
@@ -485,7 +559,7 @@ export function createAppServer({ env = process.env, fetchImpl = fetch, feedUrl 
   }
 
   async function getModels() {
-    if (!env.OPENAI_API_KEY) {
+    if (!openAiKey) {
       return {
         mode: "demo",
         source: MODELS_URL,
@@ -499,7 +573,7 @@ export function createAppServer({ env = process.env, fetchImpl = fetch, feedUrl 
     return cache("models", async () => {
       const response = await fetchImpl(MODELS_URL, {
         signal: AbortSignal.timeout(8000),
-        headers: { authorization: `Bearer ${env.OPENAI_API_KEY}`, accept: "application/json" },
+        headers: { authorization: `Bearer ${openAiKey}`, accept: "application/json" },
       });
       if (!response.ok) throw new Error(`Official OpenAI Models API returned HTTP ${response.status}.`);
       const raw = await readLimitedResponse(response, MAX_FEED_BYTES);
@@ -567,7 +641,7 @@ export function createAppServer({ env = process.env, fetchImpl = fetch, feedUrl 
   }
 
   async function plan(request) {
-    if (!env.OPENAI_API_KEY) {
+    if (!openAiKey) {
       const notUsed = (source, note) => ({
         status: "not_used",
         source,
@@ -591,7 +665,7 @@ export function createAppServer({ env = process.env, fetchImpl = fetch, feedUrl 
       method: "POST",
       signal: AbortSignal.timeout(30000),
       headers: {
-        authorization: `Bearer ${env.OPENAI_API_KEY}`,
+        authorization: `Bearer ${openAiKey}`,
         "content-type": "application/json",
       },
       body: JSON.stringify({
@@ -638,8 +712,18 @@ export function createAppServer({ env = process.env, fetchImpl = fetch, feedUrl 
         throw new HttpError(403, "invalid_host", "Only local requests are accepted.");
       }
       const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(requestHost.hostname);
-      if (!localHost || requestHost.port !== String(server.address()?.port)) {
-        throw new HttpError(403, "invalid_host", "Only local requests to this server are accepted.");
+      const isAllowedCloudHost = Boolean(
+        iapEnabled &&
+        allowedHost &&
+        requestHost.hostname.toLowerCase() === allowedHost &&
+        (requestHost.port === "" || requestHost.port === "443" || requestHost.port === String(server.address()?.port))
+      );
+      const isHealthProbe = req.method === "GET" && url.pathname === "/api/health";
+      if (!isAllowedCloudHost && !(localHost && (requestHost.port === String(server.address()?.port) || (iapEnabled && isHealthProbe)))) {
+        throw new HttpError(403, "invalid_host", "Only authorized host requests to this server are accepted.");
+      }
+      if (iapEnabled && !isHealthProbe) {
+        await verifyIapAssertion(req);
       }
       if (req.method === "POST" && (url.pathname === "/api/proposals" || url.pathname === "/api/artifacts/preview")) {
         const origin = req.headers.origin;
@@ -648,23 +732,33 @@ export function createAppServer({ env = process.env, fetchImpl = fetch, feedUrl 
           try {
             parsedOrigin = new URL(origin);
           } catch {
-            throw new HttpError(403, "invalid_origin", "Browser Origin must match this local server.");
+            throw new HttpError(403, "invalid_origin", "Browser Origin must match this server.");
           }
-          if (origin === "null" || parsedOrigin.protocol !== "http:" ||
-              !["localhost", "127.0.0.1", "[::1]"].includes(parsedOrigin.hostname) ||
-              parsedOrigin.host !== requestHost.host) {
-            throw new HttpError(403, "invalid_origin", "Browser Origin must match this local server.");
+          const validLocalOrigin =
+            origin !== "null" &&
+            parsedOrigin.protocol === "http:" &&
+            ["localhost", "127.0.0.1", "[::1]"].includes(parsedOrigin.hostname) &&
+            parsedOrigin.host === requestHost.host;
+          const validCloudOrigin = Boolean(
+            iapEnabled &&
+            allowedHost &&
+            parsedOrigin.protocol === "https:" &&
+            parsedOrigin.hostname.toLowerCase() === allowedHost
+          );
+          if (!validLocalOrigin && !validCloudOrigin) {
+            throw new HttpError(403, "invalid_origin", "Browser Origin must match this server.");
           }
         }
         if (!/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] ?? "")) {
           throw new HttpError(415, "unsupported_media_type", "POST requests must use application/json.");
         }
       }
-      if (req.method === "GET" && url.pathname === "/api/health") {
+      if (isHealthProbe) {
         return json(res, 200, {
           ok: true,
-          openAIConfigured: Boolean(env.OPENAI_API_KEY),
-          planner: env.OPENAI_API_KEY ? "responses-api" : "deterministic-demo",
+          iapEnabled,
+          openAIConfigured: Boolean(openAiKey),
+          planner: openAiKey ? "responses-api" : "deterministic-demo",
           reviewer: "deterministic-schema-and-policy-validation",
           artifactTool: "deterministic-allowlisted-terraform-preview",
           applyAvailable: false,
@@ -751,14 +845,15 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.error("PORT must be a valid TCP port.");
     process.exitCode = 1;
   } else {
-    const host = process.env.HOST || "127.0.0.1";
-    if (!["localhost", "127.0.0.1", "::1"].includes(host)) {
-      console.error("HOST must be a loopback address; this MVP is local-only.");
+    const iapEnabled = process.env.IAP_ENABLED === "true";
+    const host = process.env.HOST || (iapEnabled ? "0.0.0.0" : "127.0.0.1");
+    if (!iapEnabled && !["localhost", "127.0.0.1", "::1"].includes(host)) {
+      console.error("HOST must be a loopback address unless IAP_ENABLED=true.");
       process.exitCode = 1;
     } else {
-    createAppServer().listen(port, host, () => {
-      console.log(`Architecture Studio listening on http://${host}:${port}`);
-    });
+      createAppServer().listen(port, host, () => {
+        console.log(`Architecture Studio listening on http://${host}:${port} (iap=${iapEnabled})`);
+      });
     }
   }
 }
